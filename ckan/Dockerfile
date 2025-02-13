@@ -187,4 +187,9 @@ RUN set -ex && \
   
   ckan config-tool "${CKAN_INI}" "PERMANENT_SESSION_LIFETIME = 600"
 
+#Loading of main categories and organisations
+# if is not workig then try manually with ckan -c /srv/app/ckan.ini theme-sddi init_data
+#The folder location is /usr/local/lib/python3.10/site-packages/ckanext/theme_sddi
+# RUN ckan -c /srv/app/ckan.ini theme-sddi init_data
+
 USER ckan
