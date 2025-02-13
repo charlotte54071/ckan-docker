@@ -111,6 +111,7 @@ RUN set -ex && \
 FROM ckan/ckan-base:${CKAN_VERSION_RUNTIME_STAGE} as runtime
 
 ENV CKAN__PLUGINS "envvars image_view text_view webpage_view datastore \
+  tracking \
   hierarchy_display hierarchy_form \
   relation \
   spatial_metadata spatial_query \
