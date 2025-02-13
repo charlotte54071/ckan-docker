@@ -43,13 +43,22 @@ RUN set -ex && \
     pip install -r /wheels/ckanext-geoview-dev-requirements.txt && \
     pip wheel --wheel-dir=/wheels git+https://github.com/ckan/ckanext-geoview.git@${CKANEXT_GEOVIEW_VERSION}#egg=ckanext-geoview
 
+# ckanext-datesearch ##########################################################
+ARG CKANEXT_DATESEARCH_VERSION="1.1.0"
+ENV CKANEXT_DATESEARCH_VERSION=${CKANEXT_DATESEARCH_VERSION}
+
+RUN set -ex && \
+  pip wheel --wheel-dir=/wheels git+https://github.com/MarijaKnezevic/ckanext-datesearch.git@${CKANEXT_DATESEARCH_VERSION}#egg=ckanext-datesearch
+
 ###############################################################################
 # Runtime stage
 ###############################################################################
 FROM ckan/ckan-base:${CKAN_VERSION_RUNTIME_STAGE} as runtime
 
 ENV CKAN__PLUGINS "envvars image_view text_view webpage_view datastore \
-  hierarchy_display hierarchy_form scheming_datasets "
+  hierarchy_display hierarchy_form \
+  datesearch \
+  scheming_datasets"
 
 USER root
 
@@ -68,5 +77,9 @@ RUN set -ex && \
 # ckanext-geoview #############################################################
 RUN set -ex && \
   pip install --no-index --find-links=${APP_DIR}/ext_wheels ckanext-geoview
+
+# ckanext-datesearch ##########################################################
+RUN set -ex && \
+  pip install --no-index --find-links=${APP_DIR}/ext_wheels ckanext-datesearch
 
 USER ckan
