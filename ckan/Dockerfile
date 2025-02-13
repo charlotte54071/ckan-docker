@@ -115,6 +115,7 @@ ENV CKAN__PLUGINS "envvars image_view text_view webpage_view datastore \
   relation \
   spatial_metadata spatial_query \
   datesearch \
+  scheme_sddi \
   theme_sddi \
   scheming_datasets \
   geo_view geojson_view wmts_view shp_view  \
@@ -159,6 +160,10 @@ RUN set -ex && \
 RUN set -ex && \
   pip install -e "git+https://github.com/dathere/ckanext-heroslideradmin.git@4b60e00#egg=ckanext-heroslideradmin"
 
+# ckanext-scheme-sddi ############################################################
+RUN set -ex && \
+pip install -e "git+https://github.com/MarijaKnezevic/ckanext-scheme-sddi@0.0.1#egg=ckanext-scheme-sddi"
+
 # ckanext-dcat ##########################################################
 RUN set -ex && \
 pip install --find-links=${APP_DIR}/ext_wheels -r ${APP_DIR}/ext_wheels/ckanext-dcat-requirements.txt && \
@@ -175,6 +180,10 @@ RUN set -ex && \
   ckan config-tool "${CKAN_INI}" "ckanext.spatial.search_backend = solr-bbox" && \
   ckan config-tool "${CKAN_INI}" "ckanext.spatial.use_postgis_sorting = true" && \
   ckan config-tool "${CKAN_INI}" "ckanext.dcat.enable_content_negotiation = True" && \
+  ckan config-tool "${CKAN_INI}" "scheming.dataset_schemas = ckanext.scheme_sddi:sddi_dataset.yaml" && \
+  ckan config-tool "${CKAN_INI}" "scheming.presets = ckanext.scheming:presets.json ckanext.scheme_sddi:sddi_presets.json" && \
+  ckan config-tool "${CKAN_INI}" "scheming.dataset_fallback = false" && \
+  
   ckan config-tool "${CKAN_INI}" "PERMANENT_SESSION_LIFETIME = 600"
 
 USER ckan
