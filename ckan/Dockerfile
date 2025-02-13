@@ -94,6 +94,17 @@ RUN set -ex && \
     pip wheel --wheel-dir=/wheels \
         git+${CKANEXT_DCAT_GITHUB_URL}.git@${CKANEXT_DCAT_VERSION}#egg=ckanext-dcat
 
+# ckanext-spatial #############################################################
+ENV CKANEXT_SPATIAL_GITHUB_URL="https://github.com/ckan/ckanext-spatial"
+ENV CKANEXT_SPATIAL_VERSION="v2.2.0"
+
+RUN set -ex && \
+  curl -o /wheels/ckanext-spatial-requirements.txt \
+    https://raw.githubusercontent.com/ckan/ckanext-spatial/${CKANEXT_SPATIAL_VERSION}/requirements-py2.txt && \
+  pip wheel --wheel-dir=/wheels \
+    git+${CKANEXT_SPATIAL_GITHUB_URL}.git@${CKANEXT_SPATIAL_VERSION}#egg=ckanext-spatial
+
+
 ###############################################################################
 # Runtime stage
 ###############################################################################
@@ -102,12 +113,13 @@ FROM ckan/ckan-base:${CKAN_VERSION_RUNTIME_STAGE} as runtime
 ENV CKAN__PLUGINS "envvars image_view text_view webpage_view datastore \
   hierarchy_display hierarchy_form \
   relation \
+  spatial_metadata spatial_query \
   datesearch \
   theme_sddi \
   scheming_datasets \
   geo_view geojson_view wmts_view shp_view  \
   heroslideradmin  \
- dcat dcat_json_interface"
+  dcat dcat_json_interface"
 
 USER root
 
@@ -152,8 +164,16 @@ RUN set -ex && \
 pip install --find-links=${APP_DIR}/ext_wheels -r ${APP_DIR}/ext_wheels/ckanext-dcat-requirements.txt && \
 pip install --no-index --find-links=${APP_DIR}/ext_wheels ckanext-dcat
 
+# ckanext-spatial #############################################################
+RUN set -ex && \
+  pip3 install -e 'git+https://github.com/ckan/ckanext-spatial.git#egg=ckanext-spatial' && \
+  pip3 install -r 'https://raw.githubusercontent.com/ckan/ckanext-spatial/master/requirements.txt'
+
 # Configure CKAN settings
 RUN set -ex && \
+  ckan config-tool "${CKAN_INI}" "ckan.spatial.srid = 4326" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.spatial.search_backend = solr-bbox" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.spatial.use_postgis_sorting = true" && \
   ckan config-tool "${CKAN_INI}" "ckanext.dcat.enable_content_negotiation = True" && \
   ckan config-tool "${CKAN_INI}" "PERMANENT_SESSION_LIFETIME = 600"
 
