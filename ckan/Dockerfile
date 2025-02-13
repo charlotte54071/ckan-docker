@@ -69,6 +69,31 @@ RUN set -ex && \
     pip wheel --wheel-dir=/wheels \
         git+${CKANEXT_THEME_SDDI_GITHUB_URL}.git@${CKANEXT_THEME_SDDI_VERSION}#egg=ckanext-theme-sddi
 
+# ckanext-relation ############################################################
+ARG CKANEXT_RELATION_VERSION="1.1.0"
+ENV CKANEXT_RELATION_VERSION=${CKANEXT_RELATION_VERSION}
+
+RUN set -ex && \
+  pip wheel --wheel-dir=/wheels \
+    git+https://github.com/tum-gis/ckanext-relation-sddi.git@${CKANEXT_RELATION_VERSION}#egg=ckanext-relation && \
+  pip wheel --wheel-dir=/wheels -r \
+    https://raw.githubusercontent.com/tum-gis/ckanext-relation-sddi/${CKANEXT_RELATION_VERSION}/requirements.txt && \
+  curl -o /wheels/ckanext-relation.txt \
+    https://raw.githubusercontent.com/tum-gis/ckanext-relation-sddi/${CKANEXT_RELATION_VERSION}/requirements.txt && \
+  ls -lah /wheels
+
+# ckanext-dcat ##########################################################
+ARG CKANEXT_DCAT_VERSION="v1.5.1"
+ENV CKANEXT_DCAT_VERSION=${CKANEXT_DCAT_VERSION}
+ENV CKANEXT_DCAT_GITHUB_URL="https://github.com/ckan/ckanext-dcat"
+
+RUN set -ex && \
+    curl -o /wheels/ckanext-dcat-requirements.txt \
+        https://raw.githubusercontent.com/ckan/ckanext-dcat/${CKANEXT_DCAT_VERSION}/requirements.txt && \
+    pip install -r /wheels/ckanext-dcat-requirements.txt && \
+    pip wheel --wheel-dir=/wheels \
+        git+${CKANEXT_DCAT_GITHUB_URL}.git@${CKANEXT_DCAT_VERSION}#egg=ckanext-dcat
+
 ###############################################################################
 # Runtime stage
 ###############################################################################
@@ -76,11 +101,13 @@ FROM ckan/ckan-base:${CKAN_VERSION_RUNTIME_STAGE} as runtime
 
 ENV CKAN__PLUGINS "envvars image_view text_view webpage_view datastore \
   hierarchy_display hierarchy_form \
+  relation \
   datesearch \
   theme_sddi \
   scheming_datasets \
   geo_view geojson_view wmts_view shp_view  \
-  heroslideradmin "
+  heroslideradmin  \
+ dcat dcat_json_interface"
 
 USER root
 
@@ -112,8 +139,22 @@ RUN set -ex && \
 RUN set -ex && \
 pip install --no-index --find-links=${APP_DIR}/ext_wheels ckanext-theme-sddi
 
+# ckanext-relation ############################################################
+RUN set -ex && \
+  pip install --no-index --find-links=${APP_DIR}/ext_wheels ckanext-relation
+
 # ckanext-heroslideradmin #############################################################
 RUN set -ex && \
   pip install -e "git+https://github.com/dathere/ckanext-heroslideradmin.git@4b60e00#egg=ckanext-heroslideradmin"
+
+# ckanext-dcat ##########################################################
+RUN set -ex && \
+pip install --find-links=${APP_DIR}/ext_wheels -r ${APP_DIR}/ext_wheels/ckanext-dcat-requirements.txt && \
+pip install --no-index --find-links=${APP_DIR}/ext_wheels ckanext-dcat
+
+# Configure CKAN settings
+RUN set -ex && \
+  ckan config-tool "${CKAN_INI}" "ckanext.dcat.enable_content_negotiation = True" && \
+  ckan config-tool "${CKAN_INI}" "PERMANENT_SESSION_LIFETIME = 600"
 
 USER ckan
