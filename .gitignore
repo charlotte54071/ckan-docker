@@ -8,3 +8,9 @@ _solr/schema.xml
 _src/*
 local/*
 .env
+.vscode/
+ckan.ini
+ckan/ckanext-scheme-sddi/
+ckan/ckanext-theme-sddi/
+sddi-import-export-excel-tool/
+ckanext-chat/

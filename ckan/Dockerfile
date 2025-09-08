@@ -58,9 +58,9 @@ RUN set -ex && \
   pip wheel --wheel-dir=/wheels git+https://github.com/MarijaKnezevic/ckanext-datesearch.git@${CKANEXT_DATESEARCH_VERSION}#egg=ckanext-datesearch
 
 # ckanext-theme-sddi #############################################################
-ARG CKANEXT_THEME_SDDI_VERSION="0.0.3"
+ARG CKANEXT_THEME_SDDI_VERSION="v3.7.0"
 ENV CKANEXT_THEME_SDDI_VERSION=${CKANEXT_THEME_SDDI_VERSION}
-ENV CKANEXT_THEME_SDDI_GITHUB_URL="https://github.com/MarijaKnezevic/ckanext-theme-sddi"
+ENV CKANEXT_THEME_SDDI_GITHUB_URL="https://github.com/charlotte54071/ckanext-theme-sddi"
 
 RUN set -ex && \
     curl -o /wheels/ckanext-theme-sddi-dev-requirements.txt \
@@ -105,6 +105,7 @@ RUN set -ex && \
     git+${CKANEXT_SPATIAL_GITHUB_URL}.git@${CKANEXT_SPATIAL_VERSION}#egg=ckanext-spatial
 
 
+
 ###############################################################################
 # Runtime stage
 ###############################################################################
@@ -121,7 +122,7 @@ ENV CKAN__PLUGINS "envvars image_view text_view webpage_view datastore \
   scheming_datasets \
   geo_view geojson_view wmts_view shp_view  \
   heroslideradmin  \
-  dcat dcat_json_interface"
+  dcat dcat_json_interface chat"
 
 USER root
 
@@ -163,7 +164,7 @@ RUN set -ex && \
 
 # ckanext-scheme-sddi ############################################################
 RUN set -ex && \
-pip install -e "git+https://github.com/MarijaKnezevic/ckanext-scheme-sddi@0.0.1#egg=ckanext-scheme-sddi"
+pip install -e "git+https://github.com/charlotte54071/ckanext-scheme-sddi@c5cd32f#egg=ckanext-scheme-sddi"
 
 # ckanext-dcat ##########################################################
 RUN set -ex && \
@@ -175,18 +176,33 @@ RUN set -ex && \
   pip3 install -e 'git+https://github.com/ckan/ckanext-spatial.git#egg=ckanext-spatial' && \
   pip3 install -r 'https://raw.githubusercontent.com/ckan/ckanext-spatial/master/requirements.txt'
 
+# ckanext-chat ################################################################
+RUN set -ex && \
+  pip install -e "git+https://github.com/charlotte54071/ckanext-chat.git@b250174#egg=ckanext-chat" && \
+  pip install -r "https://raw.githubusercontent.com/charlotte54071/ckanext-chat/main/requirements.txt"
+
 # Configure CKAN settings
 RUN set -ex && \
   ckan config-tool "${CKAN_INI}" "ckan.spatial.srid = 4326" && \
   ckan config-tool "${CKAN_INI}" "ckanext.spatial.search_backend = solr-bbox" && \
   ckan config-tool "${CKAN_INI}" "ckanext.spatial.use_postgis_sorting = true" && \
   ckan config-tool "${CKAN_INI}" "ckanext.dcat.enable_content_negotiation = True" && \
-  ckan config-tool "${CKAN_INI}" "scheming.dataset_schemas = ckanext.scheme_sddi:sddi_dataset.yaml" && \
+  ckan config-tool "${CKAN_INI}" "scheming.dataset_schemas = ckanext.scheme_sddi:sddi_dataset.yaml ckanext.scheme_sddi:sddi_device.yaml ckanext.scheme_sddi:sddi_digital_twin.yaml ckanext.scheme_sddi:sddi_geoobject.yaml ckanext.scheme_sddi:sddi_method.yaml ckanext.scheme_sddi:sddi_online_application.yaml ckanext.scheme_sddi:sddi_online_service.yaml ckanext.scheme_sddi:sddi_project.yaml ckanext.scheme_sddi:sddi_software.yaml" && \
   ckan config-tool "${CKAN_INI}" "scheming.presets = ckanext.scheming:presets.json ckanext.scheme_sddi:sddi_presets.json" && \
   ckan config-tool "${CKAN_INI}" "scheming.dataset_fallback = false" && \
-  
-  ckan config-tool "${CKAN_INI}" "PERMANENT_SESSION_LIFETIME = 600"
+  ckan config-tool "${CKAN_INI}" "ckanext.proxy_connect_timeout = 7200s" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.proxy_read_timeout = 7200s" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.proxy_send_timeout = 7000s" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.send_timeout = 7000s" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.chat.schema_aware = true" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.chat.supported_schemas = dataset,device,digitaltwin,geoobject,method,onlineapplication,onlineservice,project,software" && \
+  ckan config-tool "${CKAN_INI}" "ckanext.chat.schema_context_enhancement = true" && \
+  ckan config-tool "${CKAN_INI}" "PERMANENT_SESSION_LIFETIME = 6000" && \
+  ckan config-tool "${CKAN_INI}" "ckan.tracking_enabled = true" 
 
+
+COPY docker-entrypoint.d/ /docker-entrypoint.d/
+RUN chmod +x /docker-entrypoint.d/50-chat.sh
 #Loading of main categories and organisations
 # if is not workig then try manually with ckan -c /srv/app/ckan.ini theme-sddi init_data
 #The folder location is /usr/local/lib/python3.10/site-packages/ckanext/theme_sddi
