@@ -1,2 +1,4 @@
 # VScode
 .vscode/
+compose\2.11\.env
+compose\2.11\ckan.env

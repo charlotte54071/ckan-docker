@@ -91,6 +91,11 @@ services:
       TZ: ${TZ:?TZ not set}
       # Basic settings
       CKAN_SITE_URL: ${CKAN_SITE_URL:?CKAN_SITE_URL not set}
+      # Ckanext chat
+      CKANEXT_CHAT_API_TOKEN: ${CKANEXT_CHAT_API_TOKEN}
+      CKANEXT_CHAT_COMPLETION_URL: ${CKANEXT_CHAT_COMPLETION_URL}
+      CKANEXT_CHAT_DEPLOYMENT: gpt-4o
+      CKANEXT_CHAT_API_VERSION: 2025-01-01-preview
       # Database
       CKAN_SQLALCHEMY_URL: "postgresql://${CKAN_DB_USERNAME}:${CKAN_DB_PASSWORD}@${CKAN_DB_HOST}:${CKAN_DB_PORT}/${CKAN_DB_NAME}"
       # Datastore
